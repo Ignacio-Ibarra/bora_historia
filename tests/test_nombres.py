@@ -62,3 +62,12 @@ def test_variantes_no_toca_and_dentro_de_palabras():
 
 def test_variantes_normaliza_espacios():
     assert variantes_consulta("  ACME   S.A.  ") == ["ACME S.A."]
+
+
+def test_coincide_flexible_tolera_forma_societaria_y_abreviaturas():
+    from bora_historia.nombres import coincide_flexible
+
+    assert coincide_flexible("PIZZA DEL SUR", "PIZZA DEL SUR S.R.L.")
+    assert coincide_flexible("BANCO X COOPERATIVO LTDO", "BANCO X COOPERATIVO LIMITADO")
+    assert not coincide_flexible("PIZZA DEL SUR", "PIZZA DEL SUR NORTE S.A.")  # sufijo que no es forma societaria
+    assert not coincide_flexible("PIZZA", "PIZZERIA S.A.")

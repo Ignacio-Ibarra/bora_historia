@@ -44,6 +44,8 @@ El timeline admite tres tipos de búsqueda, y cada uno tiene su método y su sub
 | Método | Subcomando | Devuelve |
 |---|---|---|
 | `buscar_sociedad(nombre, *, id_aviso=None)` | `bora-historia sociedad "TRIVEXA S.A." [--id-aviso A1535314]` | `Busqueda` (con estado explícito) |
+| `buscar_por_cuit(cuit, *, id_aviso=None)` | `bora-historia cuit 30571421352 [--id-aviso A1535314]` | `Busqueda`: obtiene el nombre con `nombre_por_cuit` y lo busca con `buscar_sociedad` |
+| `nombre_por_cuit(cuit)` | — | `str` con la razón social, o `None` si el timeline no conoce el CUIT |
 | `avisos_previos(nombre, antes_de, *, id_aviso=None)` | `bora-historia previos "TRIVEXA S.A." --antes-de 2026-10-13` | `HistorialPrevio`: los avisos anteriores a la fecha (ver "El día D") |
 | `buscar_persona(cuit_o_dni)` | `bora-historia persona 20123456789` | `list[Sociedad]` donde figura la persona |
 | `buscar_texto(texto, *, max_length=None)` | `bora-historia texto "fusion por absorcion" [--max-length 5000]` | `list[Sociedad]` con avisos que contienen el texto |
@@ -51,6 +53,18 @@ El timeline admite tres tipos de búsqueda, y cada uno tiene su método y su sub
 
 Los subcomandos imprimen JSON. `--crudo` imprime la respuesta sin filtrar ni interpretar
 (útil para inspeccionar qué devuelve el timeline). `tipo` es `"society"`, `"person"` o `"text"`.
+
+`buscar_por_cuit` valida el CUIT (11 dígitos, con o sin guiones, y dígito verificador; `ValueError`
+si no) y lo resuelve con el endpoint que alimenta la sugerencia del buscador
+(`obtener_sociedad_por_cuit`, Registro Nacional de Sociedades). Ese registro no tiene todos los
+CUIT: si no lo conoce, devuelve `no_encontrada` sin buscar nada más.
+
+El nombre del registro no siempre es el del timeline: abrevia (`LTDO` vs `LIMITADO`) o omite
+la forma societaria (`PIZZA DEL SUR` vs `PIZZA DEL SUR S.R.L.`). Si la búsqueda exacta no
+encuentra nada, se reintenta con `coincide_flexible` (expande abreviaturas y acepta una forma
+societaria conocida de más, nada más que eso). Si quedan varias candidatas y alguna trae el
+CUIT en `tags.cuit` de sus avisos, se queda con esas. Eso no significa que la
+sociedad no exista ni que no tenga avisos (se observaron sociedades válidas que el registro no devuelve).
 
 ## Contrato de `buscar_sociedad`
 

@@ -79,3 +79,18 @@ def test_error_del_timeline_sale_con_codigo_1(monkeypatch, capsys, reloj):
 def test_sin_subcomando_falla():
     with pytest.raises(SystemExit):
         cli.main([])
+
+
+def test_cuit(monkeypatch, capsys, reloj):
+    sesion = FakeSession({"ACME S.A.": [ACME]}, por_cuit={"30571421352": "ACME S.A."})
+    monkeypatch.setattr(cli, "TimelineClient", lambda: TimelineClient(session=sesion, min_intervalo=0, dormir=reloj.dormir, reloj=reloj))
+    cli.main(["cuit", "30-57142135-2"])
+    salida = json.loads(capsys.readouterr().out)
+    assert salida["estado"] == "encontrada" and salida["sociedades"][0]["razon_social"] == "ACME S.A."
+
+
+def test_cuit_invalido_sale_con_codigo_1(capsys):
+    with pytest.raises(SystemExit) as salida:
+        cli.main(["cuit", "123"])
+    assert salida.value.code == 1
+    assert "CUIT inválido" in capsys.readouterr().err

@@ -49,3 +49,35 @@ def variantes_consulta(nombre: str) -> list[str]:
         if v and v not in unicas:
             unicas.append(v)
     return unicas
+
+
+# Formas societarias que el registro de CUIT puede omitir del nombre ("PIZZA DEL SUR" vs
+# "PIZZA DEL SUR S.R.L."), ya normalizadas con `normalizar`.
+_FORMAS_SOCIETARIAS = frozenset({
+    "SA", "SAU", "SAS", "SRL", "SCA", "SCS", "SC", "SH", "SE", "SACI", "SAIC", "SACIF", "SACIFI",
+    "SACYF", "SAICYF", "SOCIEDADANONIMA", "SOCIEDADDERESPONSABILIDADLIMITADA",
+    "SOCIEDADPORACCIONESSIMPLIFICADA", "COOPERATIVALIMITADA", "LIMITADA",
+})
+_ABREVIATURAS = {"LTDO": "LIMITADO", "LTDA": "LIMITADA", "LTD": "LIMITADO"}
+
+
+def expandir_abreviaturas(nombre: str) -> str:
+    """Expande abreviaturas que el registro usa y el timeline escribe completas ("LTDO" -> "LIMITADO")."""
+    return re.sub(
+        r"\b(" + "|".join(_ABREVIATURAS) + r")\b\.?",
+        lambda m: _ABREVIATURAS[m.group(1).upper()],
+        nombre,
+        flags=re.IGNORECASE,
+    )
+
+
+def coincide_flexible(consulta: str, nombre: str) -> bool:
+    """Como `coincide`, pero tolera abreviaturas expandidas y una forma societaria que falte en `consulta`.
+
+    "PIZZA DEL SUR" coincide con "PIZZA DEL SUR S.R.L." y "BANCO X LTDO" con "BANCO X LIMITADO".
+    No tolera cualquier sufijo: solo una forma societaria conocida.
+    """
+    if coincide(expandir_abreviaturas(consulta), expandir_abreviaturas(nombre)):
+        return True
+    q, n = normalizar(expandir_abreviaturas(consulta)), normalizar(expandir_abreviaturas(nombre))
+    return bool(q) and ROTO not in q and n.startswith(q) and n[len(q):] in _FORMAS_SOCIETARIAS

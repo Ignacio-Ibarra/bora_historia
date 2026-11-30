@@ -54,23 +54,28 @@ class FakeSession:
     que devuelve; `acciones` es una cola de respuestas o excepciones que se
     consumen primero (para simular fallos)."""
 
-    def __init__(self, por_consulta=None, acciones=None):
+    def __init__(self, por_consulta=None, acciones=None, por_cuit=None):
         self.por_consulta = por_consulta or {}
+        self.por_cuit = por_cuit or {}
         self.acciones = list(acciones or [])
         self.cookies = {"sesion": "1"}
         self.headers = {}
         self.posts = []
+        self.urls = []
 
     def get(self, url, timeout=None):
         return FakeResponse("")
 
     def post(self, url, data=None, timeout=None):
         self.posts.append(data)
+        self.urls.append(url)
         if self.acciones:
             accion = self.acciones.pop(0)
             if isinstance(accion, Exception):
                 raise accion
             return accion
+        if "cuit" in data:  # obtener_sociedad_por_cuit: el nombre como string JSON, o {} si no hay
+            return FakeResponse(json.dumps(self.por_cuit.get(data["cuit"], {})), content_type="application/json")
         texto = data["searchtext_society"] or data["searchtext_person"] or data["searchtext_text"]
         return FakeResponse(html(self.por_consulta.get(texto, [])))
 

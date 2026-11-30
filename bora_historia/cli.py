@@ -26,6 +26,10 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("nombre", help='Nombre de la sociedad, p. ej. "TRIVEXA S.A."')
     p.add_argument("--id-aviso", default=None, help="Id de un aviso de la sociedad, para resolver homónimos")
 
+    p = sub.add_parser("cuit", help="Busca una sociedad por CUIT (obtiene el nombre y lo busca)")
+    p.add_argument("cuit", help="CUIT de la sociedad, con o sin guiones")
+    p.add_argument("--id-aviso", default=None, help="Id de un aviso de la sociedad, para resolver homónimos")
+
     p = sub.add_parser("previos", help="Avisos de una sociedad anteriores a una fecha (lo que se ve el día D)")
     p.add_argument("nombre", help='Nombre de la sociedad, p. ej. "TRIVEXA S.A."')
     p.add_argument("--antes-de", required=True, type=date.fromisoformat, metavar="AAAA-MM-DD",
@@ -53,6 +57,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
                 _imprimir(cliente.consultar("society", args.nombre))
             else:
                 _imprimir(cliente.buscar_sociedad(args.nombre, id_aviso=args.id_aviso).model_dump(mode="json"))
+        elif args.comando == "cuit":
+            _imprimir(cliente.buscar_por_cuit(args.cuit, id_aviso=args.id_aviso).model_dump(mode="json"))
         elif args.comando == "previos":
             _imprimir(cliente.avisos_previos(args.nombre, args.antes_de, id_aviso=args.id_aviso).model_dump(mode="json"))
         elif args.comando == "persona":
@@ -66,7 +72,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
             else:
                 _imprimir([s.model_dump(mode="json")
                            for s in cliente.buscar_texto(args.texto, max_length=args.max_length)])
-    except TimelineError as exc:
+    except (TimelineError, ValueError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         sys.exit(1)
 
